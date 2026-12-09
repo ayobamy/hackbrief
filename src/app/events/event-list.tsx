@@ -3,15 +3,10 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { DateTile } from "@/components/date-tile";
-import { filterQuery, FORMAT_LABELS, parseFilters, type EventFilters } from "@/lib/events/filters";
+import { filterQuery, FORMAT_LABELS, type EventFilters } from "@/lib/events/filters";
 import { formatDateRange, formatLocation, formatUpdated, isWebUrl, prizeLine } from "@/lib/events/format";
 import {
-  applyFilters,
-  facetCounts,
-  groupByMonth,
   pageNumbers,
-  paginate,
-  parsePage,
   timing,
   type Facets,
   type Timing,
@@ -20,7 +15,7 @@ import type { EventListing } from "@/lib/events/query";
 import { SOURCES } from "@/lib/sources";
 import type { EventFormat } from "@/lib/sources/types";
 
-import { getEvents } from "./data";
+import { getEventPage } from "./data";
 import { PageKeys } from "./page-keys";
 
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -279,13 +274,11 @@ export async function EventList({
   // Today's date and the database make this list request-time work, never part of a prerender.
   await connection();
   const params = await searchParams;
-  const filters = parseFilters(params, SOURCES.map((source) => source.slug));
   const today = new Date().toISOString().slice(0, 10);
 
-  let all: EventListing[];
+  let page: Awaited<ReturnType<typeof getEventPage>>;
   try {
-    // One cached list for every filter and page; filtering and paging happen here, in tested code.
-    all = await getEvents({ format: null, source: null }, today);
+    page = await getEventPage(params, today);
   } catch (error) {
     console.error("Could not load the event list", error);
     return (
@@ -295,8 +288,7 @@ export async function EventList({
     );
   }
 
-  const facets = facetCounts(all, filters);
-  const shown = paginate(applyFilters(all, filters), parsePage(params));
+  const { filters, facets, shown, groups } = page;
   const href = (page: number) => `/events${filterQuery(filters, page)}`;
 
   return (
@@ -323,7 +315,7 @@ export async function EventList({
           </Link>
         </div>
       ) : (
-        groupByMonth(shown.items, today).map((group) => (
+        groups.map((group) => (
           <section key={group.key} aria-labelledby={`month-${group.key}`} className="flex flex-col gap-4">
             <h2 id={`month-${group.key}`} className="flex items-baseline gap-3 border-b border-line pb-2 text-lg font-semibold tracking-[-0.02em]">
               {group.label}

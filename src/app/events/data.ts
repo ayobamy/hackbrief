@@ -7,9 +7,11 @@ import { buildEventBrief, CHECKED_WITHIN_MS, onOpen, type BuildOutcome, type Sho
 import { briefDepsFrom } from "@/lib/briefs/deps";
 import { saveBrief, storedFrom } from "@/lib/briefs/run";
 import { getDatabase } from "@/lib/db";
-import type { EventFilters } from "@/lib/events/filters";
+import { parseFilters, type EventFilters } from "@/lib/events/filters";
+import { applyFilters, facetCounts, groupByMonth, paginate, parsePage } from "@/lib/events/listing";
 import { findEvent, listUpcomingEvents, type EventListing } from "@/lib/events/query";
 import { guardedFetch } from "@/lib/rules/fetcher";
+import { SOURCES } from "@/lib/sources";
 
 /** The tag the import revalidates after each run. */
 export const EVENTS_TAG = "events";
@@ -23,6 +25,15 @@ export async function getEvents(filters: EventFilters, today: string): Promise<E
   cacheLife("hours");
   cacheTag(EVENTS_TAG);
   return listUpcomingEvents(getDatabase(), filters, today);
+}
+
+/** The public event page, with the same filters, pagination and display order for both callers. */
+export async function getEventPage(params: Readonly<Record<string, string | string[] | undefined>>, today: string) {
+  const filters = parseFilters(params, SOURCES.map((source) => source.slug));
+  // One cached list for every filter and page; filtering and paging happen here, in tested code.
+  const all = await getEvents({ format: null, source: null }, today);
+  const shown = paginate(applyFilters(all, filters), parsePage(params));
+  return { filters, shown, facets: facetCounts(all, filters), groups: groupByMonth(shown.items, today) };
 }
 
 /** One event for a brief opened from the list (`/coach?event=<id>`), cached like the list itself. */
