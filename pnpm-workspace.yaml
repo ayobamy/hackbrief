@@ -3,9 +3,10 @@ ignoredBuiltDependencies:
   - unrs-resolver
 
 overrides:
-  # GHSA-g3hv-75wg-m249 (30 October 2026) is fixed only in minimatch 11.0.1; ESLint 9 and
-  # typescript-eslint still ask for 3.x and 10.x. Drop this once they depend on 11.0.1 or later.
-  "minimatch@<11.0.1": "^11.0.1"
+  # ESLint and its plugins still ask for earlier majors of minimatch. Drop this once they require
+  # 11.0.8+, which addresses GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
+  # and GHSA-hqmv-qgp3-jx75.
+  "minimatch@<11.0.8": "^11.0.8"
   # GHSA-67mh-4wv8-2f99 (esbuild's development server) is fixed in esbuild 0.25.0; drizzle-kit's
   # @esbuild-kit loader still asks for 0.18. Drop this once drizzle-kit no longer depends on it.
   "esbuild@<0.25.0": "^0.25.0"
