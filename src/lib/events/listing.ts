@@ -8,6 +8,7 @@ export const PAGE_SIZE = 12;
 
 // Page numbers past this are never real for a list this size; longer digit runs are not read.
 const MAX_PAGE_DIGITS = 4;
+export const MAX_PAGE_NUMBER = 10 ** MAX_PAGE_DIGITS - 1;
 
 /** The page asked for in the query string; anything but a plain positive whole number is page 1. */
 export function parsePage(params: Readonly<Record<string, string | string[] | undefined>>): number {
